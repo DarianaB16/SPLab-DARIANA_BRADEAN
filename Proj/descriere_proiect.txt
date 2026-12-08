@@ -18,3 +18,8 @@ Tehnologii utilizate:
 - Java 17, Spring Boot (Spring Web, Spring Data JPA)
 - Bază de date relațională H2
 - Maven, Git & GitHub
+
+Instrucțiuni de rulare:
+1. Se deschide proiectul Maven din folderul "Proj/trip-planner" în IntelliJ IDEA.
+2. Se rulează clasa principală "TripPlannerApplication".
+3. După pornirea serverului, se accesează interfața web în browser la adresa: http://localhost:8080/

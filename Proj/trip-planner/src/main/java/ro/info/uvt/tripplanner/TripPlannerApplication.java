@@ -8,6 +8,8 @@ public class TripPlannerApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(TripPlannerApplication.class, args);
+
+        System.out.println("Aplicatia ruleaza! Deschide in browser: http://localhost:8080/");
     }
 
 }
