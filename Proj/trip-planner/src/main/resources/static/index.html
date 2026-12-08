@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Travel Itinerary & Expense Planner</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f6f9; color: #333; max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        h1 { color: #1e3a8a; }
+        .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .day-box { border-left: 4px solid #2563eb; padding-left: 15px; margin: 15px 0; background: #f8fafc; padding: 10px 15px; border-radius: 6px; }
+        .stop-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e2e8f0; }
+        .badge { background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .summary { background: #ecfdf5; border: 1px solid #10b981; padding: 12px; border-radius: 8px; margin-top: 10px; }
+        input, select, button { padding: 8px 10px; margin: 4px 2px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        button { background: #2563eb; color: white; border: none; cursor: pointer; font-weight: 600; }
+        button:hover { background: #1d4ed8; }
+        .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    </style>
+</head>
+<body>
+<h1>✈️ Travel Itinerary & Expense Planner</h1>
+
+<div class="card">
+    <h3>➕ Adaugă o călătorie nouă (Trip)</h3>
+    <div class="row">
+        <input id="tName" placeholder="Nume (ex: Weekend Paris)">
+        <input id="tDest" placeholder="Destinație">
+        <input id="tStart" type="date">
+        <input id="tEnd" type="date">
+        <input id="tBudget" type="number" placeholder="Buget (€)">
+        <button onclick="addTrip()">Creează Trip</button>
+    </div>
+</div>
+
+<div id="tripsContainer"></div>
+
+<script>
+    async function loadTrips() {
+        const res = await fetch('/api/trips');
+        const trips = await res.json();
+        const container = document.getElementById('tripsContainer');
+        container.innerHTML = '';
+
+        for (const trip of trips) {
+            const budgetRes = await fetch(`/api/trips/${trip.id}/budget`);
+            const summary = await budgetRes.json();
+
+            let daysHtml = (trip.days || []).map(day => {
+                let stopsHtml = (day.stops || []).map(s => `
+                        <div class="stop-item">
+                            <span><strong>${s.time || ''}</strong> — ${s.name} <span class="badge">${s.category}</span> <em>(${s.notes || ''})</em></span>
+                            <strong>${s.estimatedCost || 0} €</strong>
+                        </div>
+                    `).join('');
+
+                return `
+                        <div class="day-box">
+                            <strong>Ziua ${day.dayNumber}: ${day.title}</strong> (${day.date || ''})
+                            ${stopsHtml || '<p style="color:#64748b">Nicio oprire adăugată.</p>'}
+                            <div class="row" style="margin-top:10px;">
+                                <input id="sName-${day.id}" placeholder="Oprire nouă">
+                                <select id="sCat-${day.id}">
+                                    <option value="SIGHTSEEING">SIGHTSEEING</option>
+                                    <option value="FOOD">FOOD</option>
+                                    <option value="TRANSPORT">TRANSPORT</option>
+                                    <option value="ACCOMMODATION">ACCOMMODATION</option>
+                                </select>
+                                <input id="sTime-${day.id}" type="time" value="10:00">
+                                <input id="sCost-${day.id}" type="number" placeholder="Cost (€)" style="width:90px;">
+                                <input id="sNotes-${day.id}" placeholder="Notițe">
+                                <button onclick="addStop(${day.id})">+ Stop</button>
+                            </div>
+                        </div>
+                    `;
+            }).join('');
+
+            container.innerHTML += `
+                    <div class="card">
+                        <h2>🌍 ${trip.name} — ${trip.destination}</h2>
+                        <p>Perioadă: ${trip.startDate || '-'} → ${trip.endDate || '-'}</p>
+                        <div class="summary">
+                            <strong>📊 Rezumat Buget (Summary):</strong>
+                            Buget Total: <b>${summary.totalBudget} €</b> |
+                            Cheltuieli Estimate: <b>${summary.totalEstimatedCost} €</b> |
+                            Buget Rămas: <b>${summary.remainingBudget} €</b>
+                            (${summary.withinBudget ? '✅ În buget' : '⚠️ Buget depășit'})
+                        </div>
+                        ${daysHtml}
+                        <div class="row" style="margin-top:12px;">
+                            <input id="dNum-${trip.id}" type="number" placeholder="Nr. zi" style="width:75px;">
+                            <input id="dTitle-${trip.id}" placeholder="Titlu zi (ex: Muzee)">
+                            <input id="dDate-${trip.id}" type="date">
+                            <button onclick="addDay(${trip.id})">+ Adaugă Zi</button>
+                        </div>
+                    </div>
+                `;
+        }
+    }
+
+    async function addTrip() {
+        await fetch('/api/trips', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: document.getElementById('tName').value,
+                destination: document.getElementById('tDest').value,
+                startDate: document.getElementById('tStart').value,
+                endDate: document.getElementById('tEnd').value,
+                totalBudget: parseFloat(document.getElementById('tBudget').value || 0)
+            })
+        });
+        loadTrips();
+    }
+
+    async function addDay(tripId) {
+        await fetch(`/api/trips/${tripId}/days`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                dayNumber: parseInt(document.getElementById(`dNum-${tripId}`).value || 1),
+                title: document.getElementById(`dTitle-${tripId}`).value,
+                date: document.getElementById(`dDate-${tripId}`).value
+            })
+        });
+        loadTrips();
+    }
+
+    async function addStop(dayId) {
+        await fetch(`/api/days/${dayId}/stops`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: document.getElementById(`sName-${dayId}`).value,
+                category: document.getElementById(`sCat-${dayId}`).value,
+                time: document.getElementById(`sTime-${dayId}`).value,
+                estimatedCost: parseFloat(document.getElementById(`sCost-${dayId}`).value || 0),
+                notes: document.getElementById(`sNotes-${dayId}`).value
+            })
+        });
+        loadTrips();
+    }
+
+    loadTrips();
+</script>
+</body>
+</html>
