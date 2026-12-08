@@ -1,0 +1,20 @@
+Titlu proiect: Travel Itinerary & Expense Planner (Planificator de Itinerarii și Buget de Călătorie)
+
+Descriere generală:
+Aplicația este un backend REST dezvoltat în Java cu Spring Boot și Spring Data JPA, destinat organizării structurate a călătoriilor și monitorizării cheltuielilor asociate acestora.
+
+Modelul de date (structură arborescentă pe 3 niveluri):
+1. Trip (Călătorie - rădăcina): conține numele călătoriei, destinația principală, data de început, data de sfârșit, bugetul total alocat și lista de zile.
+2. Day (Zi din itinerariu - nivel intermediar): aparține unei călătorii și conține numărul zilei, data calendaristică, un titlu/rezumat al zilei și lista de opriri planificate.
+3. Stop (Oprire / Activitate - frunză): aparține unei zile și reprezintă o activitate concretă (ex. obiectiv turistic, transport, cazare, masă), având nume, categorie, oră, cost estimat și notițe.
+
+Funcționalități principale:
+- Operații CRUD complete pe fiecare nivel al ierarhiei (creare, vizualizare, actualizare și ștergere călătorii, zile și opriri).
+- Vizualizarea întregului itinerariu al unei călătorii în structură arborescentă.
+- Calculul automat al costului total pe fiecare zi și pe întreaga călătorie, precum și verificarea încadrării în bugetul stabilit.
+- Filtrarea opririlor după categorie sau cost.
+
+Tehnologii utilizate:
+- Java 17, Spring Boot (Spring Web, Spring Data JPA)
+- Bază de date relațională H2
+- Maven, Git & GitHub
